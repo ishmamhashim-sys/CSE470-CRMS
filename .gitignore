@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+*.log
+.DS_Store
+coverage/
+.cursor/
+CRMS_Submission_Assets/.cursor/
+server/.env
+client/dist/
+server/coverage/
+client/coverage/

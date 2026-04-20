@@ -1,0 +1,191 @@
+@startuml CRMS_Class_Diagram
+title Computer Repair Management System (CRMS) - Class Diagram
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor White
+  BorderColor Black
+}
+skinparam package {
+  BackgroundColor LightYellow
+  BorderColor Gray
+}
+
+' ==================== ENUMS (type safety, clearer model) ====================
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum RepairStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum DeliveryType {
+  SMS
+  EMAIL
+  PUSH
+}
+
+enum NotificationTarget {
+  CUSTOMER
+  TECHNICIAN
+}
+
+enum RoleInRepair {
+  LEAD
+  SUPPORT
+}
+
+enum DeviceType {
+  LAPTOP
+  MOBILE
+  PC
+}
+
+' ==================== USER & ROLES (shared id/name in Person, no duplication) ====================
+package "User & Roles" {
+  abstract class Person {
+    id : String
+    name : String
+  }
+
+  class Admin {
+  }
+
+  class Customer {
+    phnNum : String
+    email : String
+    card : String
+    dateJoined : Date
+    houseNo : String
+    streetNo : String
+    city : String
+  }
+
+  class Technician {
+    email : String
+    phnNum : String
+    availabilityStatus : Boolean
+    hourlyRate : Decimal
+  }
+
+  class LeadTechnician {
+    certificationLevel : String
+    managementArea : String
+  }
+
+  class JuniorTechnician {
+    mentorId : String
+    trainingFocus : String
+  }
+
+  Person <|-- Admin
+  Person <|-- Customer
+  Person <|-- Technician
+  Technician <|-- LeadTechnician
+  Technician <|-- JuniorTechnician
+}
+
+' ==================== REPAIR & ASSETS ====================
+package "Repair & Assets" {
+  class Device {
+    id : String
+    dType : DeviceType
+    manufacturer : String
+    model : String
+    serialNo : String
+  }
+
+  class RepairRequest {
+    id : String
+    issueDescription : String
+    priority : Priority
+    currentStatus : RepairStatus
+    estimatedCompletionDate : Date
+  }
+
+  class AssignedTo {
+    assignedDate : Date
+    roleInRepair : RoleInRepair
+  }
+
+  class Requires {
+    dateOfUsage : Date
+    quantityUsed : Integer
+    totalCostUsed : Decimal
+  }
+
+  ' One device can have many repair requests (real-world optimization)
+  Device "1" *-- "0..*" RepairRequest : has >
+
+  Technician "0..*" -- "0..*" RepairRequest : assigned_to
+  (Technician, RepairRequest) .. AssignedTo
+}
+
+' ==================== BILLING ====================
+package "Billing" {
+  class Bill {
+    id : String
+    dateGenerated : Date
+    paymentStatus : PaymentStatus
+    laborCharge : Decimal
+    tax : Decimal
+    partsCost : Decimal
+    __
+    + getTotalAmount() : Decimal
+  }
+
+  Bill ..> PaymentStatus : uses
+}
+
+' ==================== INVENTORY ====================
+package "Inventory" {
+  class SparePart {
+    id : String
+    partName : String
+    stockLevel : Integer
+    unitCost : Decimal
+    supplierName : String
+    reorderThreshold : Integer
+    __
+    + isLowStock() : Boolean
+  }
+}
+
+' ==================== NOTIFICATIONS ====================
+package "Notifications" {
+  class Notification {
+    id : String
+    target : NotificationTarget
+    messageContent : String
+    deliveryType : DeliveryType
+    timeStamp : DateTime
+  }
+
+  Notification ..> NotificationTarget : uses
+  Notification ..> DeliveryType : uses
+}
+
+' ==================== CROSS-PACKAGE RELATIONSHIPS ====================
+Customer "1" *-- "0..*" Bill : pays >
+Customer "1" *-- "0..*" Device : owns >
+Customer "1" *-- "0..*" RepairRequest : generates >
+RepairRequest "1" -- "1" Bill : results_in >
+RepairRequest "1..*" -- "0..*" SparePart : requires
+(RepairRequest, SparePart) .. Requires
+RepairRequest "1" *-- "0..*" Notification : triggers >
+
+@enduml
